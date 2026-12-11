@@ -17,7 +17,7 @@
                 kids: [
                     {
                         id: 'acct', label: 'Accounting & audit', k: 'foundation', h: 'Accounting & audit',
-                        p: 'BBA in Accounting at IIUC, interning on live audit work ISA, IFRS, materiality, analytical procedures. The discipline of getting numbers exactly right.'
+                        p: 'BBA in Accounting at IIUC, with hands-on audit experience from an internship at MMSC Chartered Accountants: ISA, IFRS, materiality, analytical procedures. The discipline of getting numbers exactly right.'
                     },
                     {
                         id: 'ml', label: 'ML foundations', k: "what's next", h: 'ML foundations',
@@ -95,8 +95,10 @@
             b.classList.toggle('sel', b.dataset.id === selected);
         });
         svg.querySelectorAll('path').forEach(function (p) { p.classList.toggle('on', on.indexOf(p.dataset.to) > -1); });
+        if (typeof paintThreads === 'function' && wsvg) paintThreads();
     }
     function draw() {
+        threads();
         svg.innerHTML = '';
         var T = tree.getBoundingClientRect();
         svg.setAttribute('width', T.width); svg.setAttribute('height', T.height);
@@ -111,6 +113,7 @@
             });
         })(TREE);
         paint();
+        if (typeof paintThreads === 'function' && wsvg) paintThreads();
     }
     function select(id) {
         selected = id; paint();
@@ -122,7 +125,58 @@
     (document.fonts ? document.fonts.ready : Promise.resolve()).then(draw);
     var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { svg.classList.remove('draw'); draw(); }, 100); });
 
+    var WORK = [
+        { id: 'basic', years: '2025 – now', name: 'baSic_', via: 'os', line: 'A custom x86 kernel, from bootloader to syscalls.' },
+        { id: 'axon', years: '2023 – 2025', name: 'Axon', via: 'os', line: 'A bootloader and assembly project.' },
+        { id: 'stm32', years: '2023 – now', name: 'STM32 work', via: 'emb', line: 'Bare-metal firmware on the Blue Pill: registers and GPIO.' },
+        { id: 'forge', years: '2026 – now', name: 'FORGE', via: 'soft', tag: 'system software', line: 'A minimal distributed version control system in C.' },
+        { id: 'chat', years: '2024 – 2025', name: 'P2P encrypted chat', via: 'soft', tag: 'system software', line: 'A peer-to-peer chat agent with end-to-end encryption.' }
+    ];
+    var work = $('#work'), map = $('#map'), hovered = null;
+    var wsvg = document.createElementNS(NS, 'svg');
+    wsvg.setAttribute('class', 'absolute inset-0 pointer-events-none');
+    wsvg.style.overflow = 'visible';
+    map.insertBefore(wsvg, map.firstChild);
 
+    WORK.forEach(function (w) {
+        var c = document.createElement('div');
+        c.className = 'border border-line bg-raised p-4 cursor-pointer transition-colors hover:border-accent';
+        c.dataset.id = w.id;
+        c.innerHTML = '<span class="font-mono text-xs text-accent block mb-2"></span><h4 class="font-serif font-medium text-[1.05rem] mb-1.5"></h4><p class="text-[0.85rem] text-soft"></p>' + (w.tag ? '<span class="font-mono text-[0.68rem] text-dim block mt-3"></span>' : '');
+        c.children[0].textContent = w.years; c.children[1].textContent = w.name; c.children[2].textContent = w.line;
+        if (w.tag) c.children[3].textContent = '↳ ' + w.tag;
+        c.addEventListener('mouseenter', function () { hovered = w.id; paintThreads(); });
+        c.addEventListener('mouseleave', function () { hovered = null; paintThreads(); });
+        c.addEventListener('click', function () { select(w.via); });
+        work.appendChild(c);
+    });
+
+    function threads() {
+        wsvg.innerHTML = '';
+        if (window.innerWidth < 768) return;           // cards stack on small screens, no threads
+        var M = map.getBoundingClientRect(), count = {}, seen = {};
+        WORK.forEach(function (w) { count[w.via] = (count[w.via] || 0) + 1; });
+        WORK.forEach(function (w) {
+            var n = node(w.via), c = work.querySelector('[data-id="' + w.id + '"]'); if (!n || !c) return;
+            var i = seen[w.via] = (seen[w.via] || 0) + 1;
+            var a = n.getBoundingClientRect(), b = c.getBoundingClientRect();
+            var x1 = a.left + a.width / 2 - M.left + (i - 1 - (count[w.via] - 1) / 2) * 12, y1 = a.bottom - M.top;
+            var x2 = b.left + b.width / 2 - M.left, y2 = b.top - M.top, m = (y1 + y2) / 2;
+            var p = document.createElementNS(NS, 'path');
+            p.setAttribute('d', 'M' + x1 + ' ' + y1 + 'C' + x1 + ' ' + m + ',' + x2 + ' ' + m + ',' + x2 + ' ' + y2);
+            p.setAttribute('fill', 'none'); p.setAttribute('stroke-width', '1.5'); p.dataset.id = w.id;
+            wsvg.appendChild(p);
+        });
+        paintThreads();
+    }
+    function paintThreads() {
+        wsvg.querySelectorAll('path').forEach(function (p) {
+            var w = WORK.filter(function (x) { return x.id === p.dataset.id; })[0];
+            var on = hovered === w.id || (trail(w.via, TREE) || []).indexOf(selected) > -1;
+            p.setAttribute('stroke', on ? '#c98a3d' : '#2a2d30');
+        });
+    }
+    document.getElementById('treeScroll').addEventListener('scroll', threads);
     var SPECS = {
         monitor: { k: 'display', t: 'ViewSonic VX227', rows: [['OS', 'Windows 11 + KDE neon (dual boot)']] },
         cpu: { k: 'processor', t: 'AMD Ryzen 7 5700G', rows: [['Cores / threads', '8 / 16'], ['Architecture', 'Zen 3 (Cezanne)'], ['Integrated GPU', 'Radeon Vega 8']] },

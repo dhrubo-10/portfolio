@@ -64,12 +64,14 @@
 
     <section class="mb-24">
       <p class="font-mono text-xs text-dim mb-7">pstree. everything i do forks from one process. click a node.</p>
-      <div class="overflow-x-auto pb-4">
-        <div id="tree" class="tree"></div>
+      <div id="map" class="relative">
+        <div id="treeScroll" class="overflow-x-auto pb-4">
+          <div id="tree" class="tree"></div>
+        </div>
+        <div id="work" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 mt-16"></div>
       </div>
-      <div id="detail" class="border-t border-line mt-8 pt-7 min-h-[120px]" aria-live="polite"></div>
+      <div id="detail" class="border-t border-line mt-10 pt-7 min-h-[120px]" aria-live="polite"></div>
     </section>
-
     <section class="mb-24">
       <p class="font-mono text-xs text-dim mb-7">services</p>
       <div class="border-t border-line">
